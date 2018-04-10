@@ -1,7 +1,7 @@
-%global apiversion 0.3
+%global apiversion 0.4
 
 Name:		libwps
-Version:	0.3.1
+Version:	0.4.7
 Release:	1%{?dist}
 Summary:	A library for import of Microsoft Works documents
 
@@ -9,14 +9,15 @@ License:	LGPLv2+ or MPLv2.0
 URL:		http://libwps.sourceforge.net/
 Source0:	http://downloads.sourceforge.net/%{name}/%{name}-%{version}.tar.xz
 
-BuildRequires:	boost-devel
 BuildRequires:	doxygen
 BuildRequires:	help2man
 BuildRequires:	pkgconfig(librevenge-0.0)
 
 %description
 %{name} is a library for import of Microsoft Works text documents,
-spreadsheets and (in a limited way) databases.
+spreadsheets and (in a limited way) databases. Full list of supported
+formats is available at
+https://sourceforge.net/p/libwps/wiki/Home/#recognized-formats .
 
 %package devel
 Summary:	Development files for %{name}
@@ -42,21 +43,13 @@ BuildArch:	noarch
 The %{name}-doc package contains documentation files for %{name}
 
 %prep
-%setup -q
+%autosetup -p1
 
 %build
-%configure --disable-silent-rules --disable-static --disable-werror
+%configure --disable-silent-rules --disable-static --disable-werror --with-sharedptr=c++11
 sed -i 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' libtool
 sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
 make %{?_smp_mflags}
-
-export LD_LIBRARY_PATH=`pwd`/src/lib/.libs${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
-help2man -N -n 'convert Works spreadsheet into CSV' -o wks2csv.1 ./src/conv/wks2csv/.libs/wks2csv
-help2man -N -n 'debug the conversion library' -o wks2raw.1 ./src/conv/wks2raw/.libs/wks2raw
-help2man -N -n 'convert Works spreadsheet into plain text' -o wks2text.1 ./src/conv/wks2text/.libs/wks2text
-help2man -N -n 'debug the conversion library' -o wps2raw.1 ./src/conv/raw/.libs/wps2raw
-help2man -N -n 'convert Works document into HTML' -o wps2html.1 ./src/conv/html/.libs/wps2html
-help2man -N -n 'convert Works document into plain text' -o wps2text.1 ./src/conv/text/.libs/wps2text
 
 %install
 make install INSTALL="install -p" DESTDIR="%{buildroot}" 
@@ -64,6 +57,10 @@ rm -f %{buildroot}%{_libdir}/*.la
 # we install API docs directly from build
 rm -rf %{buildroot}%{_defaultdocdir}/%{name}
 
+export LD_LIBRARY_PATH=%{buildroot}/%{_libdir}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+for tool in wks2csv wks2raw wks2text wps2html wps2raw wps2text; do
+    help2man -S '%{name} %{version}' -N -o ${tool}.1 %{buildroot}%{_bindir}/${tool}
+done
 install -m 0755 -d %{buildroot}/%{_mandir}/man1
 install -m 0644 wks2*.1 wps2*.1 %{buildroot}/%{_mandir}/man1
 
@@ -71,11 +68,11 @@ install -m 0644 wks2*.1 wps2*.1 %{buildroot}/%{_mandir}/man1
 %postun -p /sbin/ldconfig
 
 %files
-%doc COPYING.LGPL COPYING.MPL CREDITS NEWS README
+%doc CREDITS NEWS README
+%license COPYING.LGPL COPYING.MPL
 %{_libdir}/%{name}-%{apiversion}.so.*
 
 %files devel
-%doc HACKING
 %{_includedir}/%{name}-%{apiversion}
 %{_libdir}/%{name}-%{apiversion}.so
 %{_libdir}/pkgconfig/%{name}-%{apiversion}.pc
@@ -95,10 +92,13 @@ install -m 0644 wks2*.1 wps2*.1 %{buildroot}/%{_mandir}/man1
 %{_mandir}/man1/wps2text.1*
 
 %files doc
-%doc COPYING.LGPL COPYING.MPL
+%license COPYING.LGPL COPYING.MPL
 %doc docs/doxygen/html
 
 %changelog
+* Mon Sep 18 2017 David Tardon <dtardon@redhat.com> - 0.4.7-1
+- Resolves: rhbz#1477108 rebase to 0.4.7
+
 * Fri Apr 17 2015 David Tardon <dtardon@redhat.com> - 0.3.1-1
 - Resolves: rhbz#1207762 rebase to 0.3.1
 
